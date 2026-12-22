@@ -1,0 +1,32 @@
+{
+  "name": "FlashCourier — Маршрутный лист",
+  "short_name": "FlashCourier",
+  "description": "Локальное оффлайн PWA-приложение для курьера: загрузка маршрутных таблиц, группировка адресов, звонки и Яндекс Карты в один тап.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F2F4F8",
+  "theme_color": "#0A66FF",
+  "lang": "ru",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

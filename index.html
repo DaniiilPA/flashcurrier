@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>FlashCourier — Маршрутный лист</title>
+
+  <!-- PWA & iOS Safari standalone configuration -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="FlashCourier">
+  <meta name="format-detection" content="telephone=no">
+  <link rel="apple-touch-icon" sizes="180x180" href="./icon-180.png">
+  <link rel="icon" type="image/svg+xml" href="./icon.svg">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+  <link rel="manifest" href="./manifest.json">
+  <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0D1117" media="(prefers-color-scheme: dark)">
+
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top sticky header -->
+    <header class="app-header">
+      <div class="header-row">
+        <div class="brand">
+          <img src="./icon.svg" alt="" class="brand-icon" width="32" height="32">
+          <div class="brand-text">
+            <h1 class="brand-title">FlashCourier</h1>
+            <div class="progress-text" id="progressText">Загрузка...</div>
+          </div>
+        </div>
+        <div class="header-actions">
+          <button type="button" class="icon-btn" id="btnAddItem" aria-label="Добавить получателя" title="Добавить получателя">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+          </button>
+          <button type="button" class="icon-btn" id="btnSettings" aria-label="Настройки и импорт" title="Настройки и импорт">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Horizontal date strip -->
+      <nav class="date-strip" id="dateStrip" aria-label="Выбор даты"></nav>
+    </header>
+
+    <!-- Memory fallback warning (rare private browsing edge case) -->
+    <div class="inline-banner warn hidden" id="memoryWarning">
+      <span>Хранилище браузера недоступно — данные не сохранятся после закрытия вкладки.</span>
+    </div>
+
+    <!-- iOS install hint banner (non-standalone iOS Safari only) -->
+    <div class="inline-banner ios-hint hidden" id="iosBanner">
+      <div class="ios-hint-text">
+        <strong>Сохраните на экран «Домой»:</strong> нажмите
+        <span class="ios-share-icon" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
+        </span>
+        → «На экран «Домой»», чтобы Safari не удалил данные через 7 дней и приложение работало без сети.
+      </div>
+      <button type="button" class="banner-close" id="btnDismissIos" aria-label="Скрыть подсказку">×</button>
+    </div>
+
+    <!-- Main content -->
+    <main class="main-content">
+      <!-- Empty state (no records loaded yet) -->
+      <section class="empty-state hidden" id="emptyState">
+        <div class="empty-card">
+          <div class="empty-icon" aria-hidden="true">
+            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
+          </div>
+          <h2>Загрузите маршрутный лист</h2>
+          <p>Выберите файл <strong>.xlsx</strong> или <strong>.csv</strong> с телефона. Все данные остаются строго на вашем устройстве и работают без интернета.</p>
+          <label class="btn btn-primary btn-lg file-btn">
+            <input type="file" id="emptyFileInput" class="sr-only">
+            Выбрать таблицу (.xlsx / .csv)
+          </label>
+          <label class="btn btn-secondary btn-lg file-btn">
+            <input type="file" id="emptyBackupInput" class="sr-only">
+            Восстановить из JSON-бэкапа
+          </label>
+        </div>
+      </section>
+
+      <!-- Active workspace (controls + cards) -->
+      <section id="workspace" class="hidden">
+        <!-- Day picker CTA (visible when a specific date is selected) -->
+        <div id="dayActionBar" class="day-action-bar hidden">
+          <button type="button" class="btn btn-primary btn-block" id="btnOpenDayPicker">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg>
+            <span id="dayPickerBtnText">Выбрать людей на этот день</span>
+          </button>
+        </div>
+
+        <!-- Search + status filter pills -->
+        <div class="controls-bar">
+          <div class="search-wrap">
+            <svg class="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="search" id="searchInput" class="search-input" placeholder="Поиск: ФИО, адрес, телефон, имя..." autocomplete="off" enterkeyhint="search">
+            <button type="button" class="search-clear hidden" id="btnClearSearch" aria-label="Очистить поиск">×</button>
+          </div>
+
+          <div class="filter-pills" id="filterPills" role="tablist" aria-label="Фильтры">
+            <button type="button" class="pill active" data-filter="all">Все</button>
+            <button type="button" class="pill" data-filter="active">Активные</button>
+            <button type="button" class="pill" data-filter="pass">Пропуск</button>
+            <button type="button" class="pill" data-filter="done">Выполненные</button>
+          </div>
+        </div>
+
+        <!-- Stop cards feed -->
+        <div id="stopsFeed" class="stops-feed"></div>
+        <div id="noResults" class="no-results hidden">
+          <p id="noResultsText">Ничего не найдено.</p>
+          <button type="button" class="btn btn-secondary" id="btnNoResultsAction">Сбросить фильтры</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Day Picker Bottom Sheet -->
+  <div class="sheet-backdrop hidden" id="dayPickerSheet" role="dialog" aria-modal="true" aria-labelledby="dayPickerTitle">
+    <div class="sheet">
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="sheet-header">
+        <div>
+          <h2 id="dayPickerTitle">Выбрать людей на день</h2>
+          <div class="sheet-subtitle" id="dayPickerSubtitle">Отметьте получателей по ФИО</div>
+        </div>
+        <button type="button" class="icon-btn" data-close-sheet="dayPickerSheet" aria-label="Закрыть">×</button>
+      </div>
+      <div class="sheet-search">
+        <input type="search" id="dayPickerSearch" class="search-input" placeholder="Найти по ФИО, адресу, контакту..." autocomplete="off">
+      </div>
+      <div class="sheet-body picker-list" id="dayPickerList"></div>
+      <div class="sheet-footer">
+        <span class="picker-count" id="dayPickerCount">Выбрано: 0</span>
+        <button type="button" class="btn btn-primary" data-close-sheet="dayPickerSheet">Готово</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Edit / Create Recipient Bottom Sheet -->
+  <div class="sheet-backdrop hidden" id="editSheet" role="dialog" aria-modal="true" aria-labelledby="editSheetTitle">
+    <div class="sheet">
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="sheet-header">
+        <h2 id="editSheetTitle">Редактировать запись</h2>
+        <button type="button" class="icon-btn" data-close-sheet="editSheet" aria-label="Закрыть">×</button>
+      </div>
+      <form id="editForm" class="sheet-body form-body" novalidate>
+        <input type="hidden" id="editId">
+
+        <label class="field">
+          <span class="field-label">ФИО / Название</span>
+          <input type="text" id="editFio" class="field-input" placeholder="Иванов Иван Иванович" required>
+        </label>
+
+        <label class="field">
+          <span class="field-label">Адрес (можно писать как угодно)</span>
+          <textarea id="editAddress" class="field-input field-textarea" rows="3" placeholder="Например: ул. Воздвиженка, 10, подъезд 2, офис 305"></textarea>
+        </label>
+
+        <div class="live-preview" id="editAddressPreview">
+          <span class="live-preview-label">Для Яндекс Карт:</span>
+          <span class="live-preview-val" id="editCleanAddressText">—</span>
+        </div>
+
+        <label class="field">
+          <span class="field-label">Контакт и телефоны</span>
+          <textarea id="editContact" class="field-input field-textarea" rows="2" placeholder="Например: Виктория 89639204016 / Личный +7985..."></textarea>
+        </label>
+
+        <div class="live-preview" id="editPhonesPreview">
+          <span class="live-preview-label">Распознанные номера:</span>
+          <div class="preview-chips" id="editPhonesChips"></div>
+        </div>
+
+        <div class="field-row">
+          <label class="field">
+            <span class="field-label">Роль / состав</span>
+            <input type="text" id="editRole" class="field-input" placeholder="бизнес-партнер">
+          </label>
+          <label class="field">
+            <span class="field-label">Дата доставки</span>
+            <input type="date" id="editDate" class="field-input">
+          </label>
+        </div>
+
+        <label class="field">
+          <span class="field-label">Пометка из таблицы (Новый год)</span>
+          <input type="text" id="editNote" class="field-input" placeholder="без алко, к 13:00...">
+        </label>
+
+        <div class="sheet-footer form-footer">
+          <button type="button" class="btn btn-danger hidden" id="btnDeleteItem">Удалить</button>
+          <div class="footer-right">
+            <button type="button" class="btn btn-secondary" data-close-sheet="editSheet">Отмена</button>
+            <button type="submit" class="btn btn-primary">Сохранить</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Quick Date Move Bottom Sheet -->
+  <div class="sheet-backdrop hidden" id="dateMoveSheet" role="dialog" aria-modal="true" aria-labelledby="dateMoveTitle">
+    <div class="sheet sheet-compact">
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="sheet-header">
+        <div>
+          <h2 id="dateMoveTitle">Перенести дату</h2>
+          <div class="sheet-subtitle" id="dateMoveSubtitle"></div>
+        </div>
+        <button type="button" class="icon-btn" data-close-sheet="dateMoveSheet" aria-label="Закрыть">×</button>
+      </div>
+      <div class="sheet-body date-move-body">
+        <button type="button" class="btn btn-secondary btn-block" id="btnMoveToday">Сегодня</button>
+        <button type="button" class="btn btn-secondary btn-block" id="btnMoveTomorrow">Завтра</button>
+        <label class="field">
+          <span class="field-label">Выбрать другую дату</span>
+          <input type="date" id="dateMoveInput" class="field-input">
+        </label>
+        <button type="button" class="btn btn-ghost btn-block" id="btnMoveClear">Убрать с даты</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Import Mode Sheet (when data already exists) -->
+  <div class="sheet-backdrop hidden" id="importModeSheet" role="dialog" aria-modal="true" aria-labelledby="importModeTitle">
+    <div class="sheet sheet-compact">
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="sheet-header">
+        <h2 id="importModeTitle">Загрузить новый файл</h2>
+        <button type="button" class="icon-btn" data-close-sheet="importModeSheet" aria-label="Закрыть">×</button>
+      </div>
+      <div class="sheet-body form-body">
+        <p class="sheet-info" id="importModeDesc"></p>
+        <button type="button" class="btn btn-primary btn-block" id="btnImportMerge">
+          Обновить (сохранить комменты и правки)
+        </button>
+        <button type="button" class="btn btn-danger-outline btn-block" id="btnImportReplace">
+          Заменить всё с нуля
+        </button>
+        <button type="button" class="btn btn-ghost btn-block" data-close-sheet="importModeSheet">Отмена</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings Bottom Sheet -->
+  <div class="sheet-backdrop hidden" id="settingsSheet" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <div class="sheet">
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="sheet-header">
+        <h2 id="settingsTitle">Настройки и данные</h2>
+        <button type="button" class="icon-btn" data-close-sheet="settingsSheet" aria-label="Закрыть">×</button>
+      </div>
+      <div class="sheet-body settings-body">
+        <div class="settings-section">
+          <h3>Таблица Excel / CSV</h3>
+          <p class="settings-meta" id="lastFileInfo">Файл ещё не загружен</p>
+          <label class="btn btn-primary btn-block file-btn">
+            <input type="file" id="settingsFileInput" class="sr-only">
+            Загрузить .xlsx / .csv файл
+          </label>
+        </div>
+
+        <div class="settings-section">
+          <h3>Открытие маршрутов</h3>
+          <div class="radio-group" id="navModeGroup">
+            <label class="radio-row">
+              <input type="radio" name="navMode" value="maps_search">
+              <span><strong>Яндекс Карты — поиск точки</strong><small>Рекомендуется для iOS и Android</small></span>
+            </label>
+            <label class="radio-row">
+              <input type="radio" name="navMode" value="maps_route">
+              <span><strong>Яндекс Карты — сразу маршрут</strong><small>Ссылкой rtext (~адрес)</small></span>
+            </label>
+            <label class="radio-row">
+              <input type="radio" name="navMode" value="navi">
+              <span><strong>Яндекс Навигатор</strong><small>Схема yandexnavi://map_search</small></span>
+            </label>
+          </div>
+        </div>
+
+        <div class="settings-section">
+          <h3>Тема оформления</h3>
+          <div class="segmented" id="themeGroup">
+            <button type="button" class="seg-btn" data-theme-val="auto">Авто</button>
+            <button type="button" class="seg-btn" data-theme-val="light">Светлая</button>
+            <button type="button" class="seg-btn" data-theme-val="dark">Тёмная</button>
+          </div>
+        </div>
+
+        <div class="settings-section">
+          <h3>Резервная копия (JSON)</h3>
+          <div class="btn-row">
+            <button type="button" class="btn btn-secondary" id="btnExportJson">Скачать бэкап</button>
+            <label class="btn btn-secondary file-btn">
+              <input type="file" id="importJsonInput" class="sr-only">
+              Восстановить
+            </label>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast / Undo notification -->
+  <div class="toast hidden" id="toast" role="status" aria-live="polite">
+    <span id="toastText"></span>
+    <button type="button" class="toast-action hidden" id="toastAction"></button>
+  </div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
